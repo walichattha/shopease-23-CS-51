@@ -23,6 +23,7 @@
             android:id="@+id/tvTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:textColor="@color/brand_navy"
             android:textStyle="bold" />
 
         <TextView
@@ -50,7 +51,8 @@
         android:id="@+id/tvQty"
         android:layout_width="36dp"
         android:layout_height="wrap_content"
-        android:gravity="center" />
+        android:gravity="center"
+        android:textColor="@color/brand_navy" />
 
     <Button
         android:id="@+id/btnPlus"

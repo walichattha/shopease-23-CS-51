@@ -1,4 +1,5 @@
 package pk.edu.nfciet.shopease;
+
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
@@ -49,17 +50,27 @@ public class CheckoutActivity extends AppCompatActivity {
         progress = findViewById(R.id.progress);
 
         String uid = FirebaseAuth.getInstance().getUid();
-        cartRef = db.collection("carts").document(uid).collection("items");
+        if (uid != null) {
+            db.collection("users").document(uid).get().addOnSuccessListener(doc -> {
+                if (doc.exists()) {
+                    if (doc.getString("name") != null) etName.setText(doc.getString("name"));
+                    if (doc.getString("phone") != null) etPhone.setText(doc.getString("phone"));
+                    if (doc.getString("city") != null) etCity.setText(doc.getString("city"));
+                    if (doc.getString("address") != null) etAddress.setText(doc.getString("address"));
+                }
+            });
+            cartRef = db.collection("carts").document(uid).collection("items");
 
-        cartRef.get().addOnSuccessListener(snap -> {   // read the cart once
-            cartDocs = snap.getDocuments();
-            subtotal = 0;
-            for (DocumentSnapshot d : cartDocs)
-                subtotal += d.getLong("price") * d.getLong("quantity");
-            delivery = subtotal >= 5000 ? 0 : 200;
-            ((TextView) findViewById(R.id.tvSummary))
-                    .setText(cartDocs.size() + " items · Total: Rs " + (subtotal + delivery));
-        });
+            cartRef.get().addOnSuccessListener(snap -> {   // read the cart once
+                cartDocs = snap.getDocuments();
+                subtotal = 0;
+                for (DocumentSnapshot d : cartDocs)
+                    subtotal += d.getLong("price") * d.getLong("quantity");
+                delivery = subtotal >= 5000 ? 0 : 200;
+                ((TextView) findViewById(R.id.tvSummary))
+                        .setText(cartDocs.size() + " items · Total: Rs " + (subtotal + delivery));
+            });
+        }
 
         btnPlace.setOnClickListener(v -> placeOrder());
     }
@@ -116,6 +127,7 @@ public class CheckoutActivity extends AppCompatActivity {
 
         batch.commit()
                 .addOnSuccessListener(v -> {
+                    OrderNotifier.show(getApplicationContext(), orderRef.getId());   // NEW line
                     Toast.makeText(this, "Order placed! ID: " + orderRef.getId(), Toast.LENGTH_LONG).show();
                     Intent i = new Intent(this, ProductListActivity.class);
                     i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
