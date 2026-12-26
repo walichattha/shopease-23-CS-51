@@ -30,6 +30,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.Priority;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 import org.osmdroid.config.Configuration;
@@ -126,8 +127,13 @@ public class PickupPointsActivity extends AppCompatActivity {
                 .addOnSuccessListener(snap -> {
                     progress.setVisibility(View.GONE);
                     pointsList.clear();
-                    List<PickupPoint> list = snap.toObjects(PickupPoint.class);
-                    pointsList.addAll(list);
+                    for (DocumentSnapshot doc : snap.getDocuments()) {
+                        PickupPoint p = doc.toObject(PickupPoint.class);
+                        if (p != null) {
+                            p.id = doc.getId();
+                            pointsList.add(p);
+                        }
+                    }
 
                     if (pointsList.isEmpty()) {
                         tvStatus.setText("No pickup points found.");
@@ -183,7 +189,15 @@ public class PickupPointsActivity extends AppCompatActivity {
                         calculateDistancesAndSort();
                         showMarkers();
                     } else {
-                        tvStatus.setText("Turn on location and try again.");
+                        locationClient.getLastLocation().addOnSuccessListener(lastLoc -> {
+                            if (lastLoc != null) {
+                                userLocation = lastLoc;
+                                calculateDistancesAndSort();
+                                showMarkers();
+                            } else {
+                                tvStatus.setText("Turn on location and try again.");
+                            }
+                        });
                     }
                 })
                 .addOnFailureListener(e -> tvStatus.setText("Could not get location. Choose from list."));
@@ -246,9 +260,12 @@ public class PickupPointsActivity extends AppCompatActivity {
 
             MarkerInfoWindow bubble = new MarkerInfoWindow(
                     org.osmdroid.library.R.layout.bonuspack_bubble, mapView);
+            bubble.getView().setOnClickListener(v -> selectPoint(p));
             bubble.getView().setOnTouchListener((v, event) -> {
-                if (event.getAction() == MotionEvent.ACTION_UP) selectPoint(p);
-                return true;
+                if (event.getAction() == MotionEvent.ACTION_UP) {
+                    selectPoint(p);
+                }
+                return false;
             });
             marker.setInfoWindow(bubble);
 
