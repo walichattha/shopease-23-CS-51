@@ -73,7 +73,7 @@ public class PickupPointAdapter extends RecyclerView.Adapter<PickupPointAdapter.
 
         boolean isNearest = nearestPointId != null && nearestPointId.equals(point.id);
         if (isNearest) {
-            holder.itemView.setBackgroundColor(Color.parseColor("#FFF3E0")); // Light orange highlight for nearest
+            holder.itemView.setBackgroundColor(Color.parseColor("#33F4AB3E"));
         } else {
             holder.itemView.setBackgroundColor(Color.TRANSPARENT);
         }

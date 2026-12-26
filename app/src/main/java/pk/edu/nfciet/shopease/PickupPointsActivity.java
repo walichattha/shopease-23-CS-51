@@ -12,6 +12,7 @@ import android.os.Bundle;
 import android.preference.PreferenceManager;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
@@ -36,6 +37,7 @@ import org.osmdroid.util.BoundingBox;
 import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.Marker;
+import org.osmdroid.views.overlay.infowindow.MarkerInfoWindow;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -241,6 +243,14 @@ public class PickupPointsActivity extends AppCompatActivity {
             marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
             marker.setTitle(p.name);
             marker.setSnippet(p.address);
+
+            MarkerInfoWindow bubble = new MarkerInfoWindow(
+                    org.osmdroid.library.R.layout.bonuspack_bubble, mapView);
+            bubble.getView().setOnTouchListener((v, event) -> {
+                if (event.getAction() == MotionEvent.ACTION_UP) selectPoint(p);
+                return true;
+            });
+            marker.setInfoWindow(bubble);
 
             marker.setOnMarkerClickListener((m, mv) -> {
                 if (m.isInfoWindowShown()) {
