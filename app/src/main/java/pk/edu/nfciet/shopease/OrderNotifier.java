@@ -20,31 +20,38 @@ public class OrderNotifier {
 
     @SuppressLint("MissingPermission")
     public static void show(Context ctx, String orderId) {
-        // 1. channel (needed on Android 8.0+, our minimum is 8.0)
+        show(ctx, orderId, null);
+    }
+
+    @SuppressLint("MissingPermission")
+    public static void show(Context ctx, String orderId, String pickupPointName) {
         NotificationChannel channel = new NotificationChannel(
                 CHANNEL_ID, "Orders", NotificationManager.IMPORTANCE_DEFAULT);
         channel.setDescription("Updates about your orders");
         ctx.getSystemService(NotificationManager.class).createNotificationChannel(channel);
 
-        // no permission on Android 13+? then do nothing
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(ctx,
                 Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             return;
         }
 
-        // what happens when the user taps the notification
         Intent open = new Intent(ctx, ProductListActivity.class);
         PendingIntent tap = PendingIntent.getActivity(ctx, 0, open, PendingIntent.FLAG_IMMUTABLE);
 
-        // 2. build
+        String message;
+        if (pickupPointName != null && !pickupPointName.isEmpty()) {
+            message = "Ready for pickup at " + pickupPointName + " in 2 days.";
+        } else {
+            message = "Order " + orderId + ": delivery in 3–5 days.";
+        }
+
         NotificationCompat.Builder b = new NotificationCompat.Builder(ctx, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_shopping_cart)
                 .setContentTitle("Order placed")
-                .setContentText("Order " + orderId + ": delivery in 3–5 days.")
+                .setContentText(message)
                 .setContentIntent(tap)
-                .setAutoCancel(true);   // disappears when tapped
+                .setAutoCancel(true);
 
-        // 3. show
         NotificationManagerCompat.from(ctx).notify(1001, b.build());
     }
 }
