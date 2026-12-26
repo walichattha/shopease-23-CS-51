@@ -2,16 +2,19 @@ package pk.edu.nfciet.shopease;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.location.Location;
+import android.net.Uri;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -26,12 +29,15 @@ import com.google.android.gms.location.Priority;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 import org.osmdroid.config.Configuration;
+import org.osmdroid.util.BoundingBox;
 import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.Marker;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 public class PickupPointsActivity extends AppCompatActivity {
 
@@ -45,6 +51,7 @@ public class PickupPointsActivity extends AppCompatActivity {
     private final List<PickupPoint> pointsList = new ArrayList<>();
     private FusedLocationProviderClient locationClient;
     private Location userLocation = null;
+    private String nearestPointId = null;
 
     private final ActivityResultLauncher<String[]> locationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
@@ -87,6 +94,7 @@ public class PickupPointsActivity extends AppCompatActivity {
         rvPickupPoints.setLayoutManager(new LinearLayoutManager(this));
 
         adapter = new PickupPointAdapter(this::selectPoint);
+        adapter.setDirectionsListener(this::openDirections);
         rvPickupPoints.setAdapter(adapter);
 
         btnFindNearest.setOnClickListener(v -> requestLocation());
@@ -111,7 +119,11 @@ public class PickupPointsActivity extends AppCompatActivity {
                         tvStatus.setText("Showing " + pointsList.size() + " pickup points.");
                     }
 
-                    adapter.setItems(pointsList, null);
+                    if (userLocation != null) {
+                        calculateDistancesAndSort();
+                    } else {
+                        adapter.setItems(pointsList, null);
+                    }
                     showMarkers();
                 })
                 .addOnFailureListener(e -> {
@@ -139,8 +151,8 @@ public class PickupPointsActivity extends AppCompatActivity {
                 .addOnSuccessListener(location -> {
                     if (location != null) {
                         userLocation = location;
+                        calculateDistancesAndSort();
                         showMarkers();
-                        tvStatus.setText("Location found (±" + (int) location.getAccuracy() + "m).");
                     } else {
                         tvStatus.setText("Turn on location and try again.");
                     }
@@ -148,22 +160,55 @@ public class PickupPointsActivity extends AppCompatActivity {
                 .addOnFailureListener(e -> tvStatus.setText("Could not get location. Choose from list."));
     }
 
+    private void calculateDistancesAndSort() {
+        if (userLocation == null || pointsList.isEmpty()) return;
+
+        float[] results = new float[1];
+        PickupPoint nearest = null;
+        double minDistance = Double.MAX_VALUE;
+
+        for (PickupPoint p : pointsList) {
+            Location.distanceBetween(userLocation.getLatitude(), userLocation.getLongitude(), p.lat, p.lng, results);
+            p.distance = results[0] / 1000.0;
+
+            if (p.distance < minDistance) {
+                minDistance = p.distance;
+                nearest = p;
+            }
+        }
+
+        if (nearest != null) {
+            nearestPointId = nearest.id;
+            tvStatus.setText("Nearest: " + nearest.name + " (" + String.format(Locale.US, "%.1f km", minDistance) + ")");
+        }
+
+        Collections.sort(pointsList, (p1, p2) -> Double.compare(p1.distance, p2.distance));
+        adapter.setItems(pointsList, nearestPointId);
+    }
+
     private void showMarkers() {
         mapView.getOverlays().clear();
 
+        List<GeoPoint> boundsPts = new ArrayList<>();
+
         if (userLocation != null) {
             GeoPoint userPt = new GeoPoint(userLocation.getLatitude(), userLocation.getLongitude());
+            boundsPts.add(userPt);
+
             Marker userMarker = new Marker(mapView);
             userMarker.setPosition(userPt);
             userMarker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
             userMarker.setTitle("You are here");
             userMarker.setSnippet("Accuracy: " + (int) userLocation.getAccuracy() + "m");
             mapView.getOverlays().add(userMarker);
-            mapView.getController().animateTo(userPt);
         }
 
         for (PickupPoint p : pointsList) {
             GeoPoint pt = new GeoPoint(p.lat, p.lng);
+            if (p.id != null && p.id.equals(nearestPointId)) {
+                boundsPts.add(pt);
+            }
+
             Marker marker = new Marker(mapView);
             marker.setPosition(pt);
             marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
@@ -182,6 +227,14 @@ public class PickupPointsActivity extends AppCompatActivity {
             mapView.getOverlays().add(marker);
         }
 
+        if (boundsPts.size() >= 2) {
+            BoundingBox box = BoundingBox.fromGeoPoints(boundsPts);
+            int padding = Math.min(150, Math.max(50, mapView.getHeight() / 4));
+            mapView.zoomToBoundingBox(box, true, padding);
+        } else if (userLocation != null) {
+            mapView.getController().animateTo(new GeoPoint(userLocation.getLatitude(), userLocation.getLongitude()));
+        }
+
         mapView.invalidate();
     }
 
@@ -190,6 +243,16 @@ public class PickupPointsActivity extends AppCompatActivity {
         data.putExtra("selectedPoint", point);
         setResult(RESULT_OK, data);
         finish();
+    }
+
+    private void openDirections(PickupPoint point) {
+        Uri uri = Uri.parse("geo:" + point.lat + "," + point.lng + "?q=" + Uri.encode(point.lat + "," + point.lng + "(" + point.name + ")"));
+        Intent mapIntent = new Intent(Intent.ACTION_VIEW, uri);
+        try {
+            startActivity(mapIntent);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, "No map application found", Toast.LENGTH_SHORT).show();
+        }
     }
 
     @Override

@@ -1,5 +1,6 @@
 package pk.edu.nfciet.shopease;
 
+import android.graphics.Color;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -71,7 +72,11 @@ public class PickupPointAdapter extends RecyclerView.Adapter<PickupPointAdapter.
         }
 
         boolean isNearest = nearestPointId != null && nearestPointId.equals(point.id);
-        holder.itemView.setSelected(isNearest);
+        if (isNearest) {
+            holder.itemView.setBackgroundColor(Color.parseColor("#FFF3E0")); // Light orange highlight for nearest
+        } else {
+            holder.itemView.setBackgroundColor(Color.TRANSPARENT);
+        }
 
         holder.itemView.setOnClickListener(v -> {
             if (clickListener != null) clickListener.onPointClick(point);
