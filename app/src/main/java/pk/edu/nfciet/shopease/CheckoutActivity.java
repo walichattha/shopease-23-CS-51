@@ -216,7 +216,8 @@ public class CheckoutActivity extends AppCompatActivity {
 
         batch.commit()
                 .addOnSuccessListener(v -> {
-                    OrderNotifier.show(getApplicationContext(), orderRef.getId());
+                    String pickupName = isPickup ? selectedPickupPoint.name : null;
+                    OrderNotifier.show(getApplicationContext(), orderRef.getId(), pickupName);
                     Toast.makeText(this, "Order placed! ID: " + orderRef.getId(), Toast.LENGTH_LONG).show();
                     Intent i = new Intent(this, ProductListActivity.class);
                     i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
