@@ -22,6 +22,7 @@ import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.GeoPoint;
 import com.google.firebase.firestore.WriteBatch;
 
 import java.util.ArrayList;
@@ -131,10 +132,11 @@ public class CheckoutActivity extends AppCompatActivity {
     private void updateDeliveryFee() {
         if (rbPickup.isChecked()) {
             delivery = 0;
+            tvSummary.setText(cartDocs.size() + " items · Delivery: Rs 0 · Total: Rs " + subtotal);
         } else {
             delivery = subtotal >= 5000 ? 0 : 200;
+            tvSummary.setText(cartDocs.size() + " items · Delivery: Rs " + delivery + " · Total: Rs " + (subtotal + delivery));
         }
-        tvSummary.setText(cartDocs.size() + " items · Total: Rs " + (subtotal + delivery));
     }
 
     private void placeOrder() {
@@ -175,22 +177,34 @@ public class CheckoutActivity extends AppCompatActivity {
             items.add(it);
         }
 
-        Map<String, Object> addr = new HashMap<>();
-        addr.put("name", name);
-        addr.put("phone", phone);
-        addr.put("city", city);
-        addr.put("street", address);
-
         Map<String, Object> order = new HashMap<>();
         order.put("userId", FirebaseAuth.getInstance().getUid());
+        order.put("customerName", name);
+        order.put("customerPhone", phone);
         order.put("items", items);
         order.put("subtotal", subtotal);
         order.put("deliveryFee", delivery);
         order.put("total", subtotal + delivery);
-        order.put("address", addr);
         order.put("paymentMethod", "COD");
         order.put("status", "placed");
         order.put("createdAt", FieldValue.serverTimestamp());
+
+        if (isPickup) {
+            order.put("deliveryType", "pickup");
+            Map<String, Object> pointData = new HashMap<>();
+            pointData.put("name", selectedPickupPoint.name);
+            pointData.put("address", selectedPickupPoint.address);
+            pointData.put("location", new GeoPoint(selectedPickupPoint.lat, selectedPickupPoint.lng));
+            order.put("pickupPoint", pointData);
+        } else {
+            order.put("deliveryType", "home");
+            Map<String, Object> addr = new HashMap<>();
+            addr.put("name", name);
+            addr.put("phone", phone);
+            addr.put("city", city);
+            addr.put("street", address);
+            order.put("address", addr);
+        }
 
         btnPlace.setEnabled(false);
         progress.setVisibility(View.VISIBLE);
