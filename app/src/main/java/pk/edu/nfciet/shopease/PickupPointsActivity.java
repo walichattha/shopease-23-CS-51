@@ -10,8 +10,11 @@ import android.location.Location;
 import android.net.Uri;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -46,9 +49,11 @@ public class PickupPointsActivity extends AppCompatActivity {
     private PickupPointAdapter adapter;
     private TextView tvStatus;
     private ProgressBar progress;
+    private EditText etSearch;
     private Button btnFindNearest;
 
     private final List<PickupPoint> pointsList = new ArrayList<>();
+    private final List<PickupPoint> filteredList = new ArrayList<>();
     private FusedLocationProviderClient locationClient;
     private Location userLocation = null;
     private String nearestPointId = null;
@@ -86,6 +91,7 @@ public class PickupPointsActivity extends AppCompatActivity {
 
         tvStatus = findViewById(R.id.tvStatus);
         progress = findViewById(R.id.progress);
+        etSearch = findViewById(R.id.etSearch);
         btnFindNearest = findViewById(R.id.btnFindNearest);
 
         locationClient = LocationServices.getFusedLocationProviderClient(this);
@@ -98,6 +104,14 @@ public class PickupPointsActivity extends AppCompatActivity {
         rvPickupPoints.setAdapter(adapter);
 
         btnFindNearest.setOnClickListener(v -> requestLocation());
+
+        etSearch.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                filterPoints(s.toString());
+            }
+            @Override public void afterTextChanged(Editable s) {}
+        });
 
         loadPickupPoints();
     }
@@ -122,7 +136,7 @@ public class PickupPointsActivity extends AppCompatActivity {
                     if (userLocation != null) {
                         calculateDistancesAndSort();
                     } else {
-                        adapter.setItems(pointsList, null);
+                        filterPoints(etSearch.getText().toString());
                     }
                     showMarkers();
                 })
@@ -130,6 +144,19 @@ public class PickupPointsActivity extends AppCompatActivity {
                     progress.setVisibility(View.GONE);
                     tvStatus.setText("Could not load pickup points.");
                 });
+    }
+
+    private void filterPoints(String query) {
+        filteredList.clear();
+        String q = query.toLowerCase().trim();
+
+        for (PickupPoint p : pointsList) {
+            if (q.isEmpty() || p.name.toLowerCase().contains(q) || p.address.toLowerCase().contains(q)) {
+                filteredList.add(p);
+            }
+        }
+
+        adapter.setItems(filteredList, nearestPointId);
     }
 
     private void requestLocation() {
@@ -183,7 +210,7 @@ public class PickupPointsActivity extends AppCompatActivity {
         }
 
         Collections.sort(pointsList, (p1, p2) -> Double.compare(p1.distance, p2.distance));
-        adapter.setItems(pointsList, nearestPointId);
+        filterPoints(etSearch.getText().toString());
     }
 
     private void showMarkers() {

@@ -13,6 +13,15 @@
         app:title="Pickup points"
         app:titleTextColor="@android:color/white" />
 
+    <EditText
+        android:id="@+id/etSearch"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_margin="8dp"
+        android:hint="Search pickup points..."
+        android:inputType="text"
+        android:padding="12dp" />
+
     <org.osmdroid.views.MapView
         android:id="@+id/mapView"
         android:layout_width="match_parent"
