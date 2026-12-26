@@ -5,9 +5,7 @@ plugins {
 
 android {
     namespace = "pk.edu.nfciet.shopease"
-    compileSdk {
-        version = release(37)
-    }
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "pk.edu.nfciet.shopease"
@@ -47,4 +45,5 @@ dependencies {
     androidTestImplementation(libs.ext.junit)
     implementation("com.github.bumptech.glide:glide:4.16.0")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
 }

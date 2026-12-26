@@ -1,7 +1,9 @@
 package pk.edu.nfciet.shopease;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.preference.PreferenceManager;
 import android.view.View;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -12,11 +14,17 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.firebase.firestore.FirebaseFirestore;
 
+import org.osmdroid.config.Configuration;
+import org.osmdroid.util.GeoPoint;
+import org.osmdroid.views.MapView;
+import org.osmdroid.views.overlay.Marker;
+
 import java.util.ArrayList;
 import java.util.List;
 
 public class PickupPointsActivity extends AppCompatActivity {
 
+    private MapView mapView;
     private RecyclerView rvPickupPoints;
     private PickupPointAdapter adapter;
     private TextView tvStatus;
@@ -27,12 +35,22 @@ public class PickupPointsActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        Context ctx = getApplicationContext();
+        Configuration.getInstance().load(ctx, PreferenceManager.getDefaultSharedPreferences(ctx));
+
         setContentView(R.layout.activity_pickup_points);
 
         setSupportActionBar(findViewById(R.id.toolbar));
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
         }
+
+        mapView = findViewById(R.id.mapView);
+        mapView.setMultiTouchControls(true);
+        GeoPoint faisalabad = new GeoPoint(31.4187, 73.0791);
+        mapView.getController().setZoom(13.0);
+        mapView.getController().setCenter(faisalabad);
 
         tvStatus = findViewById(R.id.tvStatus);
         progress = findViewById(R.id.progress);
@@ -64,11 +82,38 @@ public class PickupPointsActivity extends AppCompatActivity {
                     }
 
                     adapter.setItems(pointsList, null);
+                    showMarkers();
                 })
                 .addOnFailureListener(e -> {
                     progress.setVisibility(View.GONE);
                     tvStatus.setText("Could not load pickup points.");
                 });
+    }
+
+    private void showMarkers() {
+        mapView.getOverlays().clear();
+
+        for (PickupPoint p : pointsList) {
+            GeoPoint pt = new GeoPoint(p.lat, p.lng);
+            Marker marker = new Marker(mapView);
+            marker.setPosition(pt);
+            marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+            marker.setTitle(p.name);
+            marker.setSnippet(p.address);
+
+            marker.setOnMarkerClickListener((m, mv) -> {
+                if (m.isInfoWindowShown()) {
+                    selectPoint(p);
+                } else {
+                    m.showInfoWindow();
+                }
+                return true;
+            });
+
+            mapView.getOverlays().add(marker);
+        }
+
+        mapView.invalidate();
     }
 
     private void selectPoint(PickupPoint point) {
@@ -82,5 +127,17 @@ public class PickupPointsActivity extends AppCompatActivity {
     public boolean onSupportNavigateUp() {
         finish();
         return true;
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (mapView != null) mapView.onResume();
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (mapView != null) mapView.onPause();
     }
 }
