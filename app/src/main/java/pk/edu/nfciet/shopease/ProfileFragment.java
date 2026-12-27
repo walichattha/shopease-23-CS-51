@@ -53,6 +53,13 @@ public class ProfileFragment extends Fragment {
 
             userRef.get().addOnSuccessListener(doc -> {   // fill the form
                 if (!isAdded()) return;
+                String fullName = doc.getString("name");
+                if (fullName != null && !fullName.isEmpty()) {
+                    TextView tvAvatar = view.findViewById(R.id.tvAvatar);
+                    if (tvAvatar != null) {
+                        tvAvatar.setText(fullName.substring(0, 1).toUpperCase());
+                    }
+                }
                 etName.setText(doc.getString("name"));
                 etPhone.setText(doc.getString("phone"));
                 etCity.setText(doc.getString("city"));
