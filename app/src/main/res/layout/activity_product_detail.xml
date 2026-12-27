@@ -73,6 +73,8 @@
                     android:id="@+id/btnMinus"
                     android:layout_width="48dp"
                     android:layout_height="wrap_content"
+                    android:paddingStart="0dp"
+                    android:paddingEnd="0dp"
                     android:text="−" />
 
                 <TextView
@@ -87,6 +89,8 @@
                     android:id="@+id/btnPlus"
                     android:layout_width="48dp"
                     android:layout_height="wrap_content"
+                    android:paddingStart="0dp"
+                    android:paddingEnd="0dp"
                     android:text="+" />
             </LinearLayout>
         </LinearLayout>

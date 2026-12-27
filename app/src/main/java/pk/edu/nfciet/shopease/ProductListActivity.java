@@ -3,6 +3,8 @@ package pk.edu.nfciet.shopease;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Menu;
@@ -12,6 +14,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
@@ -29,7 +32,11 @@ public class ProductListActivity extends AppCompatActivity {
         if (FirebaseAuth.getInstance().getCurrentUser() == null) { goToLogin(); return; }
 
         setContentView(R.layout.activity_product_list);
-        setSupportActionBar(findViewById(R.id.toolbar));
+
+        Toolbar toolbar = findViewById(R.id.toolbar);
+        setSupportActionBar(toolbar);
+        Drawable dots = toolbar.getOverflowIcon();
+        if (dots != null) dots.setTint(Color.WHITE);
 
         BottomNavigationView nav = findViewById(R.id.bottomNav);
         nav.setOnItemSelectedListener(item -> {
