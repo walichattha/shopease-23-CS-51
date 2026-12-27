@@ -38,6 +38,7 @@ import org.osmdroid.util.BoundingBox;
 import org.osmdroid.util.GeoPoint;
 import org.osmdroid.views.MapView;
 import org.osmdroid.views.overlay.Marker;
+import org.osmdroid.views.overlay.infowindow.InfoWindow;
 import org.osmdroid.views.overlay.infowindow.MarkerInfoWindow;
 
 import java.util.ArrayList;
@@ -159,12 +160,16 @@ public class PickupPointsActivity extends AppCompatActivity {
         String q = query.toLowerCase().trim();
 
         for (PickupPoint p : pointsList) {
-            if (q.isEmpty() || p.name.toLowerCase().contains(q) || p.address.toLowerCase().contains(q)) {
+            if (q.isEmpty() || contains(p.name, q) || contains(p.address, q)) {
                 filteredList.add(p);
             }
         }
 
         adapter.setItems(filteredList, nearestPointId);
+    }
+
+    private boolean contains(String text, String q) {
+        return text != null && text.toLowerCase().contains(q);
     }
 
     private void requestLocation() {
@@ -204,7 +209,11 @@ public class PickupPointsActivity extends AppCompatActivity {
     }
 
     private void calculateDistancesAndSort() {
-        if (userLocation == null || pointsList.isEmpty()) return;
+        if (userLocation == null) return;
+        if (pointsList.isEmpty()) {
+            tvStatus.setText("Location found, but no pickup points are loaded.");
+            return;
+        }
 
         float[] results = new float[1];
         PickupPoint nearest = null;
@@ -230,6 +239,7 @@ public class PickupPointsActivity extends AppCompatActivity {
     }
 
     private void showMarkers() {
+        InfoWindow.closeAllInfoWindowsOn(mapView);
         mapView.getOverlays().clear();
 
         List<GeoPoint> boundsPts = new ArrayList<>();
@@ -240,7 +250,8 @@ public class PickupPointsActivity extends AppCompatActivity {
 
             Marker userMarker = new Marker(mapView);
             userMarker.setPosition(userPt);
-            userMarker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+            userMarker.setIcon(ContextCompat.getDrawable(this, R.drawable.ic_my_location_dot));
+            userMarker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER);
             userMarker.setTitle("You are here");
             userMarker.setSnippet("Accuracy: " + (int) userLocation.getAccuracy() + "m");
             mapView.getOverlays().add(userMarker);
@@ -260,12 +271,9 @@ public class PickupPointsActivity extends AppCompatActivity {
 
             MarkerInfoWindow bubble = new MarkerInfoWindow(
                     org.osmdroid.library.R.layout.bonuspack_bubble, mapView);
-            bubble.getView().setOnClickListener(v -> selectPoint(p));
             bubble.getView().setOnTouchListener((v, event) -> {
-                if (event.getAction() == MotionEvent.ACTION_UP) {
-                    selectPoint(p);
-                }
-                return false;
+                if (event.getAction() == MotionEvent.ACTION_UP) selectPoint(p);
+                return true;
             });
             marker.setInfoWindow(bubble);
 

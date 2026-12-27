@@ -23,7 +23,7 @@
             android:id="@+id/tvTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textColor="@color/brand_navy"
+            android:textColor="@color/text_brand"
             android:textStyle="bold" />
 
         <TextView
@@ -38,7 +38,7 @@
             android:layout_height="wrap_content"
             android:paddingTop="4dp"
             android:text="Remove"
-            android:textColor="@color/brand_navy" />
+            android:textColor="@color/text_brand" />
     </LinearLayout>
 
     <Button
@@ -52,7 +52,7 @@
         android:layout_width="36dp"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:textColor="@color/brand_navy" />
+        android:textColor="@color/text_brand" />
 
     <Button
         android:id="@+id/btnPlus"

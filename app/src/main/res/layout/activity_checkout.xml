@@ -10,6 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
         android:background="@color/brand_navy"
+        app:navigationIconTint="@android:color/white"
         app:title="Checkout"
         app:titleTextColor="@android:color/white" />
 

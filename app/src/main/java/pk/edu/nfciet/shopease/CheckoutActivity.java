@@ -192,6 +192,7 @@ public class CheckoutActivity extends AppCompatActivity {
         if (isPickup) {
             order.put("deliveryType", "pickup");
             Map<String, Object> pointData = new HashMap<>();
+            pointData.put("id", selectedPickupPoint.id);
             pointData.put("name", selectedPickupPoint.name);
             pointData.put("address", selectedPickupPoint.address);
             pointData.put("location", new GeoPoint(selectedPickupPoint.lat, selectedPickupPoint.lng));

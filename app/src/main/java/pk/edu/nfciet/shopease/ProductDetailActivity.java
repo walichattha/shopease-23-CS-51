@@ -58,6 +58,7 @@ public class ProductDetailActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.tvTitle)).setText(product.title);
         ((TextView) findViewById(R.id.tvPrice)).setText("Rs " + product.price);
         ((TextView) findViewById(R.id.tvDescription)).setText(product.description);
+
         ((TextView) findViewById(R.id.tvStock)).setText(product.stock < 5
                 ? "Only " + product.stock + " left · " + product.category
                 : product.category);
